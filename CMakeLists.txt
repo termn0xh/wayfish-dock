@@ -10,10 +10,21 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+option(ENABLE_TRANSLATIONS "Build translations" ON)
+
 find_package(Qt5 CONFIG REQUIRED Widgets DBus X11Extras Concurrent LinguistTools QuickControls2)
 
 find_package(KF5WindowSystem REQUIRED)
-find_package(KWayland REQUIRED)
+find_package(KWayland QUIET)
+
+set(KWAYLAND_TARGET "")
+if (KWayland_FOUND)
+    if (TARGET KWayland::Client)
+        set(KWAYLAND_TARGET KWayland::Client)
+    elseif (TARGET KF5::WaylandClient)
+        set(KWAYLAND_TARGET KF5::WaylandClient)
+    endif()
+endif()
 
 set(SRCS
     src/applicationitem.h
@@ -28,12 +39,15 @@ set(SRCS
     src/trashmanager.cpp
     src/utils.cpp
     src/windowinterface.h
-    src/waylandwindowinterface.cpp
     src/xwindowinterface.cpp
     src/activity.cpp
 
     src/fakewindow.cpp
 )
+
+if (KWAYLAND_TARGET)
+    list(APPEND SRCS src/waylandwindowinterface.cpp)
+endif()
 
 set(RESOURCES
     resources.qrc
@@ -54,14 +68,23 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
         Qt5::Concurrent
         Qt5::DBus
         KF5::WindowSystem
-        KWayland::Client
 )
 
-file(GLOB TS_FILES translations/*.ts)
-qt5_create_translation(QM_FILES ${TS_FILES})
-add_custom_target(translations DEPENDS ${QM_FILES} SOURCES ${TS_FILES})
-add_dependencies(${PROJECT_NAME} translations)
+if (KWAYLAND_TARGET)
+    target_link_libraries(${PROJECT_NAME} PRIVATE ${KWAYLAND_TARGET})
+    target_compile_definitions(${PROJECT_NAME} PRIVATE HAVE_KWAYLAND=1)
+else()
+    target_compile_definitions(${PROJECT_NAME} PRIVATE HAVE_KWAYLAND=0)
+endif()
+
+if (ENABLE_TRANSLATIONS AND Qt5_LUPDATE_EXECUTABLE)
+    file(GLOB TS_FILES translations/*.ts)
+    qt5_create_translation(QM_FILES ${TS_FILES})
+    add_custom_target(translations DEPENDS ${QM_FILES} SOURCES ${TS_FILES})
+    add_dependencies(${PROJECT_NAME} translations)
+    install(FILES ${QM_FILES} DESTINATION /usr/share/${PROJECT_NAME}/translations)
+endif()
 
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES ${QM_FILES} DESTINATION /usr/share/${PROJECT_NAME}/translations)
 install(FILES cutefish-dock-list.conf DESTINATION /etc)
+install(FILES com.wayfish.Dock.service DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/dbus-1/services)

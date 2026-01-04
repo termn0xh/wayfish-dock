@@ -29,6 +29,7 @@
 #include "fakewindow.h"
 #include "trashmanager.h"
 
+#if HAVE_KWAYLAND
 namespace KWayland
 {
 namespace Client
@@ -36,6 +37,7 @@ namespace Client
 class PlasmaShellSurface;
 }
 }
+#endif
 
 class MainWindow : public QQuickView
 {
@@ -107,7 +109,9 @@ private:
     ApplicationModel *m_appModel;
     FakeWindow *m_fakeWindow;
     TrashManager *m_trashManager;
+#if HAVE_KWAYLAND
     KWayland::Client::PlasmaShellSurface *m_plasmaShellSurface;
+#endif
 
     bool m_hideBlocked;
 

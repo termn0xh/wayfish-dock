@@ -44,7 +44,7 @@ XWindowInterface *XWindowInterface::instance()
 }
 
 XWindowInterface::XWindowInterface(QObject *parent)
-    : QObject(parent)
+    : WindowInterface(parent)
 {
     connect(KWindowSystem::self(), &KWindowSystem::windowAdded, this, &XWindowInterface::onWindowadded);
     connect(KWindowSystem::self(), &KWindowSystem::windowRemoved, this, &XWindowInterface::windowRemoved);

@@ -20,6 +20,7 @@
 #include "mainwindow.h"
 #include "processprovider.h"
 #include "dockadaptor.h"
+#include "xwindowinterface.h"
 
 #include <QGuiApplication>
 #include <QScreen>
@@ -35,12 +36,14 @@
 #include <KWindowSystem>
 #include <KWindowEffects>
 
+#if HAVE_KWAYLAND
 #include <KWayland/Client/connection_thread.h>
 #include <KWayland/Client/plasmashell.h>
 #include <KWayland/Client/registry.h>
 #include <KWayland/Client/surface.h>
 
 using namespace KWayland::Client;
+#endif
 
 MainWindow::MainWindow(QQuickView *parent)
     : QQuickView(parent)
@@ -49,7 +52,9 @@ MainWindow::MainWindow(QQuickView *parent)
     , m_appModel(new ApplicationModel)
     , m_fakeWindow(nullptr)
     , m_trashManager(new TrashManager)
+#if HAVE_KWAYLAND
     , m_plasmaShellSurface(nullptr)
+#endif
     , m_hideBlocked(false)
     , m_showTimer(new QTimer(this))
     , m_hideTimer(new QTimer(this))
@@ -311,7 +316,9 @@ void MainWindow::updateViewStruts()
     }
 
     if (KWindowSystem::isPlatformWayland()) {
+#if HAVE_KWAYLAND
         updateWaylandPanelSurface();
+#endif
         return;
     }
 
@@ -333,6 +340,7 @@ void MainWindow::clearViewStruts()
 
 void MainWindow::setupWaylandPanelSurface()
 {
+#if HAVE_KWAYLAND
     if (!KWindowSystem::isPlatformWayland()) {
         return;
     }
@@ -376,10 +384,14 @@ void MainWindow::setupWaylandPanelSurface()
             });
 
     registry->setup();
+#else
+    return;
+#endif
 }
 
 void MainWindow::updateWaylandPanelSurface()
 {
+#if HAVE_KWAYLAND
     if (!m_plasmaShellSurface) {
         return;
     }
@@ -391,6 +403,9 @@ void MainWindow::updateWaylandPanelSurface()
 
     m_plasmaShellSurface->setPanelBehavior(behavior);
     m_plasmaShellSurface->setPosition(geometry().topLeft());
+#else
+    return;
+#endif
 }
 
 void MainWindow::createFakeWindow()

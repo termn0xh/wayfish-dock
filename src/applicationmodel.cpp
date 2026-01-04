@@ -20,8 +20,11 @@
 #include "applicationmodel.h"
 #include "processprovider.h"
 #include "utils.h"
-#include "waylandwindowinterface.h"
 #include "xwindowinterface.h"
+
+#if HAVE_KWAYLAND
+#include "waylandwindowinterface.h"
+#endif
 
 #include <QProcess>
 #include <KWindowSystem>
@@ -32,7 +35,11 @@ ApplicationModel::ApplicationModel(QObject *parent)
     , m_sysAppMonitor(SystemAppMonitor::self())
 {
     if (KWindowSystem::isPlatformWayland()) {
+#if HAVE_KWAYLAND
         m_iface = new WaylandWindowInterface(this);
+#else
+        m_iface = XWindowInterface::instance();
+#endif
     } else {
         m_iface = XWindowInterface::instance();
     }
