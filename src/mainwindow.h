@@ -29,6 +29,14 @@
 #include "fakewindow.h"
 #include "trashmanager.h"
 
+namespace KWayland
+{
+namespace Client
+{
+class PlasmaShellSurface;
+}
+}
+
 class MainWindow : public QQuickView
 {
     Q_OBJECT
@@ -75,6 +83,8 @@ private:
     void initSlideWindow();
     void updateViewStruts();
     void clearViewStruts();
+    void setupWaylandPanelSurface();
+    void updateWaylandPanelSurface();
 
     void createFakeWindow();
     void deleteFakeWindow();
@@ -97,6 +107,7 @@ private:
     ApplicationModel *m_appModel;
     FakeWindow *m_fakeWindow;
     TrashManager *m_trashManager;
+    KWayland::Client::PlasmaShellSurface *m_plasmaShellSurface;
 
     bool m_hideBlocked;
 

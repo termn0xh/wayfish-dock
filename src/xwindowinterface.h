@@ -22,13 +22,14 @@
 
 #include "applicationitem.h"
 #include "docksettings.h"
+#include "windowinterface.h"
 #include <QObject>
 
 // KLIB
 #include <KWindowInfo>
 #include <KWindowEffects>
 
-class XWindowInterface : public QObject
+class XWindowInterface : public WindowInterface
 {
     Q_OBJECT
 
@@ -36,25 +37,25 @@ public:
     static XWindowInterface *instance();
     explicit XWindowInterface(QObject *parent = nullptr);
 
-    void enableBlurBehind(QWindow *view, bool enable = true, const QRegion &region = QRegion());
+    void enableBlurBehind(QWindow *view, bool enable = true, const QRegion &region = QRegion()) override;
 
-    WId activeWindow();
-    void minimizeWindow(WId win);
-    void closeWindow(WId id);
-    void forceActiveWindow(WId win);
+    WId activeWindow() override;
+    void minimizeWindow(WId win) override;
+    void closeWindow(WId id) override;
+    void forceActiveWindow(WId win) override;
 
-    QMap<QString, QVariant> requestInfo(quint64 wid);
+    QMap<QString, QVariant> requestInfo(quint64 wid) override;
     QString requestWindowClass(quint64 wid);
     bool isAcceptableWindow(quint64 wid);
 
     void setViewStruts(QWindow *view, DockSettings::Direction direction, const QRect &rect, bool compositing = false);
     void clearViewStruts(QWindow *view);
 
-    void startInitWindows();
+    void startInitWindows() override;
 
-    QString desktopFilePath(quint64 wid);
+    QString desktopFilePath(quint64 wid) override;
 
-    void setIconGeometry(quint64 wid, const QRect &rect);
+    void setIconGeometry(quint64 wid, const QRect &rect) override;
 
 signals:
     void windowAdded(quint64 wid);

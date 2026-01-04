@@ -29,10 +29,18 @@
 #include <QQmlProperty>
 #include <QQuickItem>
 #include <QMetaEnum>
+#include <QDebug>
 
 #include <NETWM>
 #include <KWindowSystem>
 #include <KWindowEffects>
+
+#include <KWayland/Client/connection_thread.h>
+#include <KWayland/Client/plasmashell.h>
+#include <KWayland/Client/registry.h>
+#include <KWayland/Client/surface.h>
+
+using namespace KWayland::Client;
 
 MainWindow::MainWindow(QQuickView *parent)
     : QQuickView(parent)
@@ -41,6 +49,7 @@ MainWindow::MainWindow(QQuickView *parent)
     , m_appModel(new ApplicationModel)
     , m_fakeWindow(nullptr)
     , m_trashManager(new TrashManager)
+    , m_plasmaShellSurface(nullptr)
     , m_hideBlocked(false)
     , m_showTimer(new QTimer(this))
     , m_hideTimer(new QTimer(this))
@@ -53,8 +62,10 @@ MainWindow::MainWindow(QQuickView *parent)
     setColor(Qt::transparent);
 
     setFlags(Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus);
-    // KWindowSystem::setOnDesktop(winId(), NET::OnAllDesktops);
-    KWindowSystem::setType(winId(), NET::Dock);
+    if (!KWindowSystem::isPlatformWayland()) {
+        // KWindowSystem::setOnDesktop(winId(), NET::OnAllDesktops);
+        KWindowSystem::setType(winId(), NET::Dock);
+    }
 
     engine()->rootContext()->setContextProperty("appModel", m_appModel);
     engine()->rootContext()->setContextProperty("process", new ProcessProvider);
@@ -66,6 +77,7 @@ MainWindow::MainWindow(QQuickView *parent)
     setScreen(qApp->primaryScreen());
     setResizeMode(QQuickView::SizeRootObjectToView);
     initScreens();
+    setupWaylandPanelSurface();
 
     initSlideWindow();
     resizeWindow();
@@ -298,6 +310,11 @@ void MainWindow::updateViewStruts()
         compositing = item->property("compositing").toBool();
     }
 
+    if (KWindowSystem::isPlatformWayland()) {
+        updateWaylandPanelSurface();
+        return;
+    }
+
     if (m_settings->visibility() == DockSettings::AlwaysShow || m_activity->launchPad()) {
         XWindowInterface::instance()->setViewStruts(this, m_settings->direction(), geometry(), compositing);
     } else {
@@ -307,7 +324,73 @@ void MainWindow::updateViewStruts()
 
 void MainWindow::clearViewStruts()
 {
+    if (KWindowSystem::isPlatformWayland()) {
+        return;
+    }
+
     XWindowInterface::instance()->clearViewStruts(this);
+}
+
+void MainWindow::setupWaylandPanelSurface()
+{
+    if (!KWindowSystem::isPlatformWayland()) {
+        return;
+    }
+
+    auto *connection = ConnectionThread::fromApplication(this);
+    if (!connection) {
+        qWarning() << "Wayland connection not available for dock panel surface";
+        return;
+    }
+
+    auto *registry = new Registry(this);
+    registry->create(connection);
+
+    connect(registry, &Registry::plasmaShellAnnounced, this,
+            [this, registry](quint32 name, quint32 version) {
+                auto *plasmaShell = registry->createPlasmaShell(name, version, this);
+                if (!plasmaShell) {
+                    qWarning() << "Failed to bind PlasmaShell for dock";
+                    return;
+                }
+
+                auto *surface = Surface::fromWindow(this);
+                if (!surface) {
+                    qWarning() << "Failed to acquire Wayland surface for dock";
+                    return;
+                }
+
+                m_plasmaShellSurface = plasmaShell->createSurface(surface, this);
+                if (!m_plasmaShellSurface) {
+                    qWarning() << "Failed to create PlasmaShellSurface for dock";
+                    return;
+                }
+
+                m_plasmaShellSurface->setRole(PlasmaShellSurface::Role::Panel);
+                m_plasmaShellSurface->setPanelBehavior(PlasmaShellSurface::PanelBehavior::WindowsGoBelow);
+                m_plasmaShellSurface->setSkipTaskbar(true);
+                m_plasmaShellSurface->setSkipSwitcher(true);
+                m_plasmaShellSurface->setPanelTakesFocus(false);
+
+                updateWaylandPanelSurface();
+            });
+
+    registry->setup();
+}
+
+void MainWindow::updateWaylandPanelSurface()
+{
+    if (!m_plasmaShellSurface) {
+        return;
+    }
+
+    PlasmaShellSurface::PanelBehavior behavior = PlasmaShellSurface::PanelBehavior::WindowsGoBelow;
+    if (m_settings->visibility() != DockSettings::AlwaysShow && !m_activity->launchPad()) {
+        behavior = PlasmaShellSurface::PanelBehavior::WindowsCanCover;
+    }
+
+    m_plasmaShellSurface->setPanelBehavior(behavior);
+    m_plasmaShellSurface->setPosition(geometry().topLeft());
 }
 
 void MainWindow::createFakeWindow()

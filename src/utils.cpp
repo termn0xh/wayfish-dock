@@ -158,6 +158,40 @@ QString Utils::desktopPathFromMetadata(const QString &appId, quint32 pid, const 
     return result;
 }
 
+QString Utils::desktopPathFromAppId(const QString &appId)
+{
+    if (appId.isEmpty())
+        return QString();
+
+    QString normalized = appId;
+    if (normalized.endsWith(QLatin1String(".desktop")))
+        normalized.chop(8);
+
+    for (SystemAppItem *item : m_sysAppMonitor->applications()) {
+        const QFileInfo desktopFileInfo(item->path);
+
+        if (desktopFileInfo.baseName().compare(normalized, Qt::CaseInsensitive) == 0)
+            return item->path;
+
+        if (!item->startupWMClass.isEmpty() &&
+            item->startupWMClass.compare(normalized, Qt::CaseInsensitive) == 0)
+            return item->path;
+
+        if (!item->iconName.isEmpty() &&
+            item->iconName.compare(normalized, Qt::CaseInsensitive) == 0)
+            return item->path;
+
+        if (!item->exec.isEmpty()) {
+            const QString exec = item->exec.split(' ').first();
+            const QFileInfo execInfo(exec);
+            if (execInfo.baseName().compare(normalized, Qt::CaseInsensitive) == 0)
+                return item->path;
+        }
+    }
+
+    return QString();
+}
+
 QMap<QString, QString> Utils::readInfoFromDesktop(const QString &desktopFile)
 {
     QMap<QString, QString> info;

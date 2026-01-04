@@ -13,6 +13,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Qt5 CONFIG REQUIRED Widgets DBus X11Extras Concurrent LinguistTools QuickControls2)
 
 find_package(KF5WindowSystem REQUIRED)
+find_package(KWayland REQUIRED)
 
 set(SRCS
     src/applicationitem.h
@@ -26,6 +27,8 @@ set(SRCS
     src/processprovider.cpp
     src/trashmanager.cpp
     src/utils.cpp
+    src/windowinterface.h
+    src/waylandwindowinterface.cpp
     src/xwindowinterface.cpp
     src/activity.cpp
 
@@ -37,7 +40,7 @@ set(RESOURCES
 )
 
 qt5_add_dbus_adaptor(DBUS_SOURCES
-                     src/com.cutefish.Dock.xml
+                     src/com.wayfish.Dock.xml
                      src/mainwindow.h MainWindow)
 set_source_files_properties(${DBUS_SOURCES} PROPERTIES SKIP_AUTOGEN ON)
 
@@ -51,6 +54,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
         Qt5::Concurrent
         Qt5::DBus
         KF5::WindowSystem
+        KWayland::Client
 )
 
 file(GLOB TS_FILES translations/*.ts)

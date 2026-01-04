@@ -20,21 +20,30 @@
 #include "applicationmodel.h"
 #include "processprovider.h"
 #include "utils.h"
+#include "waylandwindowinterface.h"
+#include "xwindowinterface.h"
 
 #include <QProcess>
+#include <KWindowSystem>
 
 ApplicationModel::ApplicationModel(QObject *parent)
     : QAbstractListModel(parent)
-    , m_iface(XWindowInterface::instance())
+    , m_iface(nullptr)
     , m_sysAppMonitor(SystemAppMonitor::self())
 {
-    connect(m_iface, &XWindowInterface::windowAdded, this, &ApplicationModel::onWindowAdded);
-    connect(m_iface, &XWindowInterface::windowRemoved, this, &ApplicationModel::onWindowRemoved);
-    connect(m_iface, &XWindowInterface::activeChanged, this, &ApplicationModel::onActiveChanged);
+    if (KWindowSystem::isPlatformWayland()) {
+        m_iface = new WaylandWindowInterface(this);
+    } else {
+        m_iface = XWindowInterface::instance();
+    }
+
+    connect(m_iface, &WindowInterface::windowAdded, this, &ApplicationModel::onWindowAdded);
+    connect(m_iface, &WindowInterface::windowRemoved, this, &ApplicationModel::onWindowRemoved);
+    connect(m_iface, &WindowInterface::activeChanged, this, &ApplicationModel::onActiveChanged);
 
     initPinnedApplications();
 
-    QTimer::singleShot(100, m_iface, &XWindowInterface::startInitWindows);
+    QTimer::singleShot(100, m_iface, &WindowInterface::startInitWindows);
 }
 
 int ApplicationModel::rowCount(const QModelIndex &parent) const
@@ -454,7 +463,7 @@ void ApplicationModel::onWindowAdded(quint64 wid)
     const QString id = info.value("id").toString();
 
     // Skip...
-    if (id == "cutefish-launcher")
+    if (id == "cutefish-launcher" || id == "wayfish-launcher")
         return;
 
     QString desktopPath = m_iface->desktopFilePath(wid);

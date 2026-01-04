@@ -33,11 +33,11 @@ int main(int argc, char *argv[])
     QCoreApplication::setAttribute(Qt::AA_UseHighDpiPixmaps, true);
     QApplication app(argc, argv);
 
-    if (!QDBusConnection::sessionBus().registerService("com.cutefish.Dock")) {
+    if (!QDBusConnection::sessionBus().registerService("com.wayfish.Dock")) {
         return -1;
     }
 
-    qmlRegisterType<DockSettings>("Cutefish.Dock", 1, 0, "DockSettings");
+    qmlRegisterType<DockSettings>("Wayfish.Dock", 1, 0, "DockSettings");
 
     QString qmFilePath = QString("%1/%2.qm").arg("/usr/share/cutefish-dock/translations/").arg(QLocale::system().name());
     if (QFile::exists(qmFilePath)) {
