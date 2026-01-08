@@ -18,6 +18,7 @@
 #include "waylandwindowinterface.h"
 #include "utils.h"
 #include <QDebug>
+#include <QTimer>
 
 #include <KWayland/Client/connection_thread.h>
 #include <KWayland/Client/plasmawindowmanagement.h>
@@ -258,6 +259,30 @@ void WaylandWindowInterface::handleWindowCreated(PlasmaWindow *window)
         handleWindowRemoved(window);
     });
 
+    const QString appId = appIdForWindow(window);
+    qInfo() << "Wayland window added" << id << appId << window->title();
+
+    if (qEnvironmentVariableIsSet("WAYFISH_DOCK_TEST_ACTIVATE")) {
+        QTimer::singleShot(200, window, [window, appId] {
+            qInfo() << "Wayfish dock test: requestActivate" << appId;
+            window->requestActivate();
+        });
+    }
+
+    if (qEnvironmentVariableIsSet("WAYFISH_DOCK_TEST_MINIMIZE")) {
+        QTimer::singleShot(400, window, [window, appId] {
+            qInfo() << "Wayfish dock test: requestToggleMinimized" << appId;
+            window->requestToggleMinimized();
+        });
+    }
+
+    if (qEnvironmentVariableIsSet("WAYFISH_DOCK_TEST_CLOSE")) {
+        QTimer::singleShot(600, window, [window, appId] {
+            qInfo() << "Wayfish dock test: requestClose" << appId;
+            window->requestClose();
+        });
+    }
+
     emit windowAdded(id);
 }
 
@@ -278,6 +303,7 @@ void WaylandWindowInterface::handleWindowRemoved(PlasmaWindow *window)
         m_activeWindowId = 0;
     }
 
+    qInfo() << "Wayland window removed" << id;
     emit windowRemoved(id);
 }
 
@@ -295,6 +321,7 @@ void WaylandWindowInterface::updateActiveWindow()
 
     if (m_activeWindowId != id) {
         m_activeWindowId = id;
+        qInfo() << "Wayland active window changed" << id;
         emit activeChanged(id);
     }
 }

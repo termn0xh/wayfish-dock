@@ -13,17 +13,17 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 option(ENABLE_TRANSLATIONS "Build translations" ON)
 
 find_package(Qt5 CONFIG REQUIRED Widgets DBus X11Extras Concurrent LinguistTools QuickControls2)
+include(GNUInstallDirs)
 
 find_package(KF5WindowSystem REQUIRED)
 find_package(KWayland QUIET)
+find_package(KF5Wayland QUIET)
 
 set(KWAYLAND_TARGET "")
-if (KWayland_FOUND)
-    if (TARGET KWayland::Client)
-        set(KWAYLAND_TARGET KWayland::Client)
-    elseif (TARGET KF5::WaylandClient)
-        set(KWAYLAND_TARGET KF5::WaylandClient)
-    endif()
+if (TARGET KWayland::Client)
+    set(KWAYLAND_TARGET KWayland::Client)
+elseif (TARGET KF5::WaylandClient)
+    set(KWAYLAND_TARGET KF5::WaylandClient)
 endif()
 
 set(SRCS
@@ -86,5 +86,5 @@ if (ENABLE_TRANSLATIONS AND Qt5_LUPDATE_EXECUTABLE)
 endif()
 
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES cutefish-dock-list.conf DESTINATION /etc)
+install(FILES cutefish-dock-list.conf DESTINATION ${CMAKE_INSTALL_SYSCONFDIR})
 install(FILES com.wayfish.Dock.service DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/dbus-1/services)
